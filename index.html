@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>寶物購買模擬器</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: 左欄控制項（順序、完成率、截止日）＋右欄結果（數字、建議、雙面板折線圖）；下方任務說明與建議根據 */
+:root {
+  --bg: #f2f1f7;
+  --surface: #ffffff;
+  --surface-2: #ebe9f4;
+  --ink: #1a1830;
+  --ink-2: #48455f;
+  --muted: #736f8c;
+  --line: #dcd9e8;
+  --gold: #8a5a00;          /* 文字用金色 */
+  --gold-soft: #f6ead0;
+  --coin: #c27c00;          /* 金幣折線 */
+  --pts: #2a6fd6;           /* 積分折線 */
+  --indigo: #3e33b8;        /* 互動強調 */
+  --indigo-soft: #e6e3fa;
+  --good: #0a7a2f;
+  --good-soft: #def3e4;
+  --warn: #9a5b00;
+  --warn-soft: #fdefd3;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e1;
+  --font-display: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-num: "Space Grotesk", "Noto Sans TC", system-ui, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #100f1c; --surface: #1a1828; --surface-2: #242138; --ink: #f1eefb; --ink-2: #c3bfdc; --muted: #8f8aab; --line: #302c4a;
+    --gold: #e8b65a; --gold-soft: #2e2614; --coin: #c08417; --pts: #3d87e6; --indigo: #9c93f5; --indigo-soft: #2a2650;
+    --good: #5fd283; --good-soft: #15301f; --warn: #f0b552; --warn-soft: #33270f; --bad: #f08a83; --bad-soft: #3a1a1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #100f1c; --surface: #1a1828; --surface-2: #242138; --ink: #f1eefb; --ink-2: #c3bfdc; --muted: #8f8aab; --line: #302c4a;
+  --gold: #e8b65a; --gold-soft: #2e2614; --coin: #c08417; --pts: #3d87e6; --indigo: #9c93f5; --indigo-soft: #2a2650;
+  --good: #5fd283; --good-soft: #15301f; --warn: #f0b552; --warn-soft: #33270f; --bad: #f08a83; --bad-soft: #3a1a1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.3; }
+h2 { font-size: 1.35rem; font-weight: 900; }
+h3 { font-size: 1.02rem; font-weight: 700; }
+p { margin: 0; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 6px; }
+
+/* 頁首 */
+.hero { padding-top: 36px; display: grid; gap: 12px; }
+.eyebrow { font-size: .78rem; letter-spacing: .12em; color: var(--gold); font-weight: 700; }
+.hero h1 { font-size: clamp(1.9rem, 4.6vw, 2.8rem); font-weight: 900; }
+.hero h1 .coin-mark { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: .02em; margin-left: .25em;
+  background: radial-gradient(circle at 35% 30%, #ffe7a8, #e0a52c 45%, #9a6400 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+.lede { color: var(--ink-2); max-width: 68ch; }
+.start-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: .82rem; }
+
+/* 前提條件 */
+.premise { background: var(--gold-soft); border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 10px; }
+.premise .must { font-size: 1.02rem; font-weight: 700; color: var(--ink); }
+.premise h2 { font-size: 1.1rem; color: var(--gold); }
+.premise ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); font-size: .88rem; display: grid; gap: 2px; }
+
+/* 主模擬區 */
+.sim { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 920px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hint { color: var(--muted); font-size: .8rem; }
+
+.control { display: grid; gap: 6px; }
+.control-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.control label { font-weight: 700; font-size: .92rem; }
+.control output { font-family: var(--font-num); font-weight: 700; color: var(--indigo); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--indigo); }
+.ticks { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-family: var(--font-num); }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.quick button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 2px 10px; font-size: .8rem; cursor: pointer; }
+.quick button[aria-pressed="true"] { background: var(--indigo); border-color: var(--indigo); color: var(--surface); }
+.divider { height: 1px; background: var(--line); }
+
+/* 我的現況 */
+.now { display: grid; gap: 12px; min-width: 0; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.switch input, .checks input, .check-line input { accent-color: var(--indigo); width: 18px; height: 18px; margin: 0; flex: none; }
+.now-body { display: grid; gap: 14px; min-width: 0; }
+.now-body[hidden], .item[hidden] { display: none; }
+.now-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.field { display: grid; gap: 4px; font-size: .82rem; font-weight: 700; color: var(--ink-2); min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field input, .field select {
+  font: inherit; font-family: var(--font-num), var(--font-body); font-size: 16px; font-weight: 500; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 100%; min-width: 0; min-height: 38px;
+}
+.field.row { display: flex; align-items: center; gap: 8px; }
+.field.row input, .field.row select { width: 92px; flex: none; margin-left: auto; }
+.checks { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.checks legend { padding: 0; margin-bottom: 6px; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.checks label, .check-line { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+.todo { border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.todo summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.todo > * + * { margin-top: 12px; }
+.control.off { opacity: .5; }
+
+/* 寶物清單 */
+.list-label { font-size: .8rem; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+.item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-height: 44px; }
+.item-list.skip { border: 1px dashed var(--line); border-radius: var(--radius); padding: 8px; }
+.item-list.skip:empty::before { content: "拖到這裡就不購買"; color: var(--muted); font-size: .8rem; display: block; text-align: center; padding: 4px; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; background: var(--surface-2); border-radius: 8px; padding: 10px 10px 10px 6px; }
+.item.sortable-ghost { opacity: .35; }
+.item.sortable-chosen { box-shadow: 0 0 0 2px var(--indigo); }
+.handle { cursor: grab; color: var(--muted); display: grid; place-items: center; height: 100%; touch-action: none; }
+.handle svg { width: 14px; height: 20px; }
+.item-main { display: grid; gap: 2px; min-width: 0; }
+.item-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.seq { font-family: var(--font-num); font-weight: 700; color: var(--gold); min-width: 1.1em; }
+.item-name { font-weight: 700; }
+.item-cost { font-family: var(--font-num); font-size: .8rem; color: var(--muted); }
+.item-effect { font-size: .8rem; color: var(--ink-2); }
+.item-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.badge { font-size: .76rem; padding: 1px 8px; border-radius: 999px; font-weight: 700; }
+.badge.date { background: var(--indigo-soft); color: var(--indigo); font-family: var(--font-num), var(--font-body); }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.mute { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.item-actions { display: flex; flex-direction: column; gap: 2px; }
+.icon-btn { width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+.icon-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+.icon-btn svg { width: 14px; height: 14px; }
+.skip .seq, .skip .item-status .date { display: none; }
+.skip .item { opacity: .75; }
+
+/* 結果 */
+.results { display: grid; gap: 18px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.tile .k { font-size: .78rem; color: var(--muted); }
+.tile .v { font-family: var(--font-num); font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .s { font-size: .76rem; color: var(--ink-2); }
+.tile.hero-tile .v { color: var(--ink); font-size: 1.8rem; }
+.delta-pos { color: var(--good); } .delta-neg { color: var(--bad); } .delta-zero { color: var(--good); }
+
+.reco { background: var(--surface); border: 2px solid var(--gold); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 10px; }
+.reco-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.reco-head h2 { font-size: 1.12rem; }
+.reco ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.reco li { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; }
+.reco li .n { font-family: var(--font-num); color: var(--gold); }
+.reco li:not(:last-child)::after { content: "→"; color: var(--muted); font-weight: 400; margin-left: 4px; }
+.reco .why { font-size: .84rem; color: var(--ink-2); }
+.btn { border: 0; background: var(--indigo); color: var(--surface); padding: 6px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: .86rem; }
+.btn.ghost { background: transparent; color: var(--indigo); border: 1px solid var(--indigo); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 12px 10px; display: grid; gap: 6px; position: relative; min-width: 0; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; gap: 8px; flex-wrap: wrap; }
+.chart-head h3 { font-family: var(--font-body); font-size: .92rem; display: flex; align-items: center; gap: 8px; }
+.key-line { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.chart-svg { width: 100%; display: block; overflow: visible; }
+.chart-svg text { font-family: var(--font-num); font-size: 11px; fill: var(--muted); }
+.chart-svg .grid { stroke: var(--line); stroke-width: 1; }
+.chart-svg .deadline { stroke: var(--muted); stroke-dasharray: 3 4; stroke-width: 1; }
+.chart-svg .deadline-label { font-family: var(--font-body); font-size: 10.5px; fill: var(--ink-2); }
+.chart-svg .cross { stroke: var(--ink-2); stroke-width: 1; }
+.chart-svg .end-label { font-weight: 700; font-size: 12px; fill: var(--ink); }
+.charts { display: grid; gap: 4px; outline: none; }
+.charts:focus-visible { outline: 2px solid var(--indigo); outline-offset: 4px; border-radius: 6px; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .8rem;
+  box-shadow: 0 6px 22px rgba(0,0,0,.14); min-width: 150px; z-index: 5; display: grid; gap: 3px; }
+.tooltip .t-date { color: var(--muted); font-size: .76rem; }
+.tooltip .t-row { display: flex; align-items: center; gap: 8px; }
+.tooltip .t-row strong { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: .95rem; }
+.tooltip .t-row span:last-child { color: var(--muted); }
+.tooltip .t-buy { color: var(--gold); font-weight: 700; }
+.chart-note { font-size: .76rem; color: var(--muted); padding: 0 6px; }
+
+details.table-view { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+details.table-view summary { cursor: pointer; font-weight: 700; }
+.table-scroll { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .76rem; color: var(--muted); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .sub { display: block; color: var(--muted); font-size: .78rem; }
+.assume { color: var(--indigo); font-size: .8rem; }
+
+/* 說明區 */
+.ref { display: grid; gap: 18px; }
+.ref-group { display: grid; gap: 8px; }
+.ref-group h3 { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ref-group h3 .hint { font-family: var(--font-body); font-weight: 400; }
+.section-head { display: grid; gap: 4px; }
+
+/* 根據 */
+.basis { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--line); padding: 22px 22px 24px; display: grid; gap: 16px; }
+.basis ol.reasons { margin: 0; padding-left: 1.3em; display: grid; gap: 14px; }
+.basis ol.reasons > li { padding-left: 4px; }
+.basis ol.reasons > li > strong { display: block; margin-bottom: 2px; }
+.basis ul { margin: 4px 0 0; padding-left: 1.2em; color: var(--ink-2); display: grid; gap: 3px; }
+.basis p { color: var(--ink-2); max-width: 72ch; }
+.kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+@media (max-width: 640px) { .kind { grid-template-columns: minmax(0, 1fr); } }
+.kind div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: .88rem; color: var(--ink-2); }
+.kind b { color: var(--ink); display: block; }
+.foot { color: var(--muted); font-size: .78rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">一級玩家・金錢覺醒世界 ｜ 2026 大星光財運親證班</div>
+    <h1>寶物購買模擬器<span class="coin-mark" aria-hidden="true"></span></h1>
+    <p class="lede">拖曳調整寶物的購買順序，再設定破曉打拳、丹氣慢跑的完成率和主線 1 的截止日。模擬器會逐日計算到活動結束（1/17），算出每個寶物哪一天買得到，以及金幣和積分的變化。也可以打開「我的現況」，從你今天的金幣和已經有的寶物開始算。</p>
+    <div class="start-chips" id="startChips">
+      <span class="chip">起點 11/21（六）</span>
+      <span class="chip num">300 積分</span>
+      <span class="chip num">100 金幣</span>
+      <span class="chip">本週金錢熱線已完成</span>
+    </div>
+  </header>
+
+  <section class="premise" aria-labelledby="premise-h">
+    <h2 id="premise-h">執行任務的前提條件</h2>
+    <p class="must">開運日課每天做滿 3 項，加上豐盛視野開啟，平日再加行動引擎啟動；每週做完 4 個週任務（冰山、傳愛、信任、金錢熱線）。</p>
+    <ul>
+      <li>週任務在每週第一天做（本週在 11/21 做，之後每週一中午 12:00 刷新後做）。信任通道例外：如果這週買得到心靈共振裝置，就等買到當天再做，才能拿到 +800。</li>
+      <li>一次性任務：共榮評價紀錄 11/23、數位傳播任務 11/24 與 11/26、資源流動擴散 11/25。</li>
+      <li>心靈饗宴假設 12/12、1/9 各一場，兩次都參加並寫覺醒心得。</li>
+      <li>主線任務都在截止日送出。主線 2～4 的分數還沒公布，假設跟主線 1 一樣（+2500 積分、+250 金幣），截止日 12/20、1/3、1/17。</li>
+      <li>黃金增幅矩陣買到之後，所有金幣 ×1.3（小數無條件捨去）。破曉戰魂核心、極速脈衝引擎買到隔天起生效。</li>
+      <li>超維躍遷裝置每天使用 1 個（「使用消耗性道具」每天 1 次），假設沒有購買上限；排到活動結束都用不到的不會買。秘境寶物盲盒機率不明，不列入模擬。</li>
+      <li>沒有計入：共榮能量傳遞、完成終極目標。積分是期望值（破曉、丹氣以完成率 × 200 計）。</li>
+      <li>打開「我的現況」時：從你填的日期算到 1/17。「還沒做的任務」沒勾的都當作已經做完、金幣已經在你填的數字裡，勾了的假設當天做；上面寫的一次性任務日期不適用。還沒做的心靈能量補給一樣假設在 12/12、1/9 的饗宴做，覺醒心得紀錄跟著饗宴寫；饗宴去過但心得還沒寫的，假設當天寫。主線截止日已經過了的，當作已經結束、不再計分。</li>
+    </ul>
+  </section>
+
+  <section class="sim" aria-label="模擬器">
+    <div class="panel" id="controls">
+      <div class="now">
+        <div class="panel-title">
+          <h2>我的現況</h2>
+          <label class="switch"><input type="checkbox" id="nowOn"><span>從我的現況開始算</span></label>
+        </div>
+        <p class="hint" id="nowHint">打開後填今天的金幣和已經有的寶物，模擬會從今天往後算。沒打開時是從 11/21 活動第一天算起。</p>
+        <div class="now-body" id="nowBody" hidden>
+          <div class="now-grid">
+            <label class="field wide"><span>今天日期</span><input type="date" id="nowDate" min="2026-11-21" max="2027-01-17"></label>
+            <label class="field"><span>現在金幣</span><input type="number" id="nowCoins" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="field"><span>現在積分</span><input type="number" id="nowPts" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          </div>
+          <fieldset class="checks">
+            <legend>已經有的寶物 <span class="hint">勾了就不用再買，效果從今天算</span></legend>
+            <label><input type="checkbox" data-own="boost">黃金增幅矩陣</label>
+            <label><input type="checkbox" data-own="dawn">破曉戰魂核心</label>
+            <label><input type="checkbox" data-own="engine">極速脈衝引擎</label>
+            <label><input type="checkbox" data-own="resonance">心靈共振裝置</label>
+            <label><input type="checkbox" data-own="key">量子覺醒密鑰</label>
+            <label><input type="checkbox" data-own="chip">意識昇華晶片</label>
+          </fieldset>
+          <label class="field row"><span>還沒用的超維躍遷裝置</span><input type="number" id="nowWarp" min="0" step="1" inputmode="numeric" placeholder="0"><span>個</span></label>
+          <label class="field row"><span>心靈能量補給（參加饗宴）已經做</span><select id="nowFeasts"><option value="0">0 次</option><option value="1">1 次</option><option value="2">2 次</option></select></label>
+          <label class="field row"><span>覺醒心得紀錄已經做</span><select id="nowNotes"><option value="0">0 次</option><option value="1">1 次</option><option value="2">2 次</option></select></label>
+          <label class="check-line"><input type="checkbox" id="nowMain1Done">主線 1 已經送出</label>
+          <details class="todo">
+            <summary>還沒做的任務 <span class="hint" id="todoCount">預設都做完了</span></summary>
+            <p class="hint">沒勾的當作已經做完，金幣和積分已經算在上面填的數字裡。勾了的會假設今天做。</p>
+            <fieldset class="checks">
+              <legend>今天</legend>
+              <label><input type="checkbox" data-todo="daily">日課（開運日課、豐盛視野、行動引擎）</label>
+            </fieldset>
+            <fieldset class="checks">
+              <legend>這週</legend>
+              <label><input type="checkbox" data-todo="ice">冰山解析</label>
+              <label><input type="checkbox" data-todo="love">傳愛</label>
+              <label><input type="checkbox" data-todo="trust">信任通道</label>
+              <label><input type="checkbox" data-todo="money">金錢熱線</label>
+            </fieldset>
+            <fieldset class="checks">
+              <legend>一次性</legend>
+              <label><input type="checkbox" data-todo="dig1">數位傳播第 1 次</label>
+              <label><input type="checkbox" data-todo="dig2">數位傳播第 2 次</label>
+              <label><input type="checkbox" data-todo="review">共榮評價</label>
+              <label><input type="checkbox" data-todo="flow">資源流動擴散</label>
+            </fieldset>
+          </details>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-title"><h2>設定</h2><button class="btn ghost" id="resetBtn" type="button">全部重設</button></div>
+
+      <div class="control">
+        <div class="control-head"><label for="dawnRate">破曉打拳完成率</label><output id="dawnOut" for="dawnRate">80%</output></div>
+        <input type="range" id="dawnRate" min="0" max="100" step="5" value="80">
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="danRate">丹氣慢跑完成率</label><output id="danOut" for="danRate">80%</output></div>
+        <input type="range" id="danRate" min="0" max="100" step="5" value="80">
+      </div>
+      <div class="control" id="main1Ctl">
+        <div class="control-head"><label for="main1">主線 1 截止日</label><output id="mainOut" for="main1">12/6（日）</output></div>
+        <input type="range" id="main1" min="2" max="29" step="1" value="15">
+        <div class="ticks"><span>11/23</span><span>12/6</span><span>12/20</span></div>
+        <div class="quick" role="group" aria-label="常用截止日">
+          <button type="button" data-day="8">11/29</button>
+          <button type="button" data-day="15">12/6</button>
+          <button type="button" data-day="22">12/13</button>
+          <button type="button" data-day="29">12/20</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-title"><h2>購買順序</h2><span class="hint">拖曳 ⋮⋮ 或用箭頭調整</span></div>
+      <div class="list-label">依序購買（金幣夠就買下一個）</div>
+      <ol class="item-list" id="buyList" aria-label="購買順序"></ol>
+      <div class="list-label">不購買</div>
+      <ul class="item-list skip" id="skipList" aria-label="不購買"></ul>
+      <p class="hint">清單跑完後，剩下的金幣會持續換成超維躍遷裝置（前提是它在購買清單裡）。</p>
+    </div>
+
+    <div class="results">
+      <div class="tiles" aria-live="polite">
+        <div class="tile hero-tile"><span class="k">活動結束積分</span><span class="v" id="tPts">—</span><span class="s">期望值，到 1/17</span></div>
+        <div class="tile"><span class="k">和建議順序比</span><span class="v" id="tDelta">—</span><span class="s" id="tDeltaS">同樣設定下</span></div>
+        <div class="tile"><span class="k">超維躍遷裝置</span><span class="v" id="tWarp">—</span><span class="s" id="tWarpS">個</span></div>
+        <div class="tile"><span class="k">活動結束剩餘金幣</span><span class="v" id="tCoins">—</span><span class="s" id="tCoinsS">累計賺到 —</span></div>
+      </div>
+
+      <div class="reco">
+        <div class="reco-head">
+          <h2>建議順序（依目前設定試算）</h2>
+          <button class="btn" id="applyBtn" type="button">套用建議順序</button>
+        </div>
+        <ol id="recoList"></ol>
+        <p class="why" id="recoWhy"></p>
+      </div>
+
+      <div class="chart-card">
+        <div class="charts" id="charts" tabindex="0" aria-label="金幣與積分折線圖，可用左右鍵逐日查看">
+          <div class="chart-head"><h3><span class="key-line" style="background: var(--coin)"></span>金幣（持有量）</h3><span class="hint">● 購買寶物</span></div>
+          <svg class="chart-svg" id="coinChart" role="img" aria-label="每日金幣持有量"></svg>
+          <div class="chart-head"><h3><span class="key-line" style="background: var(--pts)"></span>積分（累計）</h3></div>
+          <svg class="chart-svg" id="ptsChart" role="img" aria-label="每日累計積分"></svg>
+        </div>
+        <div class="tooltip" id="tooltip" hidden></div>
+        <p class="chart-note">兩個量級差很多（金幣上千、積分十萬），所以分成上下兩張共用日期的圖。虛線是主線截止日。</p>
+      </div>
+
+      <details class="table-view">
+        <summary>每週數據表</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>週</th><th class="n">本週賺到金幣</th><th class="n">週末金幣</th><th class="n">週末積分</th><th>本週購買</th></tr></thead>
+            <tbody id="weekBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="ref" aria-labelledby="tasks-h">
+    <div class="section-head">
+      <h2 id="tasks-h">任務說明</h2>
+      <p class="hint">資料來源：遊戲說明簡報與系統大廳（11/21 讀取）。「模擬假設」欄是模擬器怎麼算這個任務。</p>
+    </div>
+
+    <div class="ref-group">
+      <h3>開運日課 <span class="hint">每天中午 12:00 刷新</span></h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>任務</th><th>內容</th><th class="n">積分</th><th class="n">金幣</th><th>次數</th><th>模擬假設</th></tr></thead>
+        <tbody>
+          <tr><td>戰鬥核心啟動</td><td>打拳：陰陽拳／光之拳／日月精拳，完成任一種</td><td class="n">+100</td><td class="n">+5</td><td rowspan="5">5 項中每天最多算 3 項</td><td rowspan="5" class="assume">每天做滿 3 項</td></tr>
+          <tr><td>當下感知模式</td><td>一餐正餐活在當下（不用 3C、不聊天）</td><td class="n">+100</td><td class="n">+5</td></tr>
+          <tr><td>生理時鐘校準</td><td>23:00 前入睡＆7:00 前起床</td><td class="n">+100</td><td class="n">+5</td></tr>
+          <tr><td>純淨能量補給</td><td>一整日只吃蔬食，不吃肉、海鮮</td><td class="n">+100</td><td class="n">+5</td></tr>
+          <tr><td>情緒系統淨化</td><td>流動情緒 5 分鐘</td><td class="n">+100</td><td class="n">+5</td></tr>
+          <tr><td>豐盛視野開啟</td><td>看見一份擁有，完成一個珍惜的行動，發佈到小隊群組才可按完成</td><td class="n">+100</td><td class="n">+15</td><td>每天 1 次</td><td class="assume">每天做</td></tr>
+          <tr><td>行動引擎啟動</td><td>累積工作 8 小時可點一次</td><td class="n">+100</td><td class="n">+15</td><td>活動期間最多 48 次</td><td class="assume">平日每天 1 次</td></tr>
+          <tr><td>破曉打拳</td><td>完成破曉打拳（需持有破曉戰魂核心）</td><td class="n">+200</td><td class="n">—</td><td>每天 1 次</td><td class="assume">依完成率</td></tr>
+          <tr><td>丹氣動能啟動</td><td>17:00 前完成丹氣慢跑（需持有極速脈衝引擎）</td><td class="n">+200</td><td class="n">—</td><td>每天 1 次</td><td class="assume">依完成率</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="ref-group">
+      <h3>每週特殊任務 <span class="hint">每週一中午 12:00 刷新，需上傳見證、小幫手審核</span></h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>任務</th><th>內容</th><th class="n">積分</th><th class="n">金幣</th><th>次數</th><th>模擬假設</th></tr></thead>
+        <tbody>
+          <tr><td>財運週總結－冰山解析系統</td><td>依格式寫財運週總結，上傳小隊群組，小幫手審核通過後打卡</td><td class="n">+300</td><td class="n">+100</td><td>每週 1 次</td><td class="assume">每週第一天做</td></tr>
+          <tr><td>財運週總結－傳愛額外加分項</td><td>週總結裡寫到傳愛相關的覺察＆行動方案</td><td class="n">+100</td><td class="n">+100</td><td>每週 1 次</td><td class="assume">每週第一天做</td></tr>
+          <tr><td>信任通道</td><td>與父母（或替代對象）通話／視訊／碰面至少 5 分鐘，傳照片或截圖到小隊群組<span class="sub">持有心靈共振裝置：再 +800</span></td><td class="n">+300</td><td class="n">+100</td><td>每週 1 次</td><td class="assume">該週買得到共振就等買到再做</td></tr>
+          <tr><td>金錢熱線－財富共振通訊</td><td>天使通話至少 15 分鐘，聊事業、金錢、三貴人、伴侶</td><td class="n">+300</td><td class="n">+100</td><td>每週 1 次</td><td class="assume">本週已完成，下週起每週做</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="ref-group">
+      <h3>每月與限次數任務</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>任務</th><th>內容</th><th class="n">積分</th><th class="n">金幣</th><th>次數</th><th>模擬假設</th></tr></thead>
+        <tbody>
+          <tr><td>心靈能量補給</td><td>參加實體心靈饗宴並傳照片到小隊群組<span class="sub">持有意識昇華晶片：再 +600</span></td><td class="n">+800</td><td class="n">—</td><td>親證班期間最多 2 次</td><td class="assume">12/12、1/9</td></tr>
+          <tr><td>覺醒心得紀錄</td><td>饗宴後依格式寫心得＆行動方案，分享到小隊群組與關懷脈群組</td><td class="n">+600</td><td class="n">+60</td><td>最多 2 次</td><td class="assume">12/12、1/9</td></tr>
+          <tr><td>共榮評價紀錄</td><td>到愛物王 Google 評論（過去已評論也算）</td><td class="n">+50</td><td class="n">+10</td><td>限 1 次</td><td class="assume">11/23</td></tr>
+          <tr><td>資源流動擴散</td><td>斷捨照片／影片及 100 字以上心得上傳群組</td><td class="n">+200</td><td class="n">—</td><td>限 1 次</td><td class="assume">11/25</td></tr>
+          <tr><td>數位傳播任務－金錢的助流</td><td>在 IG、FB、Threads、部落格分享愛物王；影片至少 30 秒或圖文至少 100 字，不同內容才算</td><td class="n">+1000</td><td class="n">+100</td><td>限 2 次</td><td class="assume">11/24、11/26</td></tr>
+          <tr><td>共榮能量傳遞</td><td>傳愛學員完款成功，按格式分享心得＋完款截圖</td><td class="n">+2000</td><td class="n">+200</td><td>每天 1 次</td><td class="assume">不計入</td></tr>
+          <tr><td>使用消耗性道具</td><td>使用「我的道具」裡的消耗品（超維躍遷裝置）</td><td class="n">依道具</td><td class="n">—</td><td>每天 1 次</td><td class="assume">每天用 1 個超維</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="ref-group">
+      <h3>四大主題與其他 <span class="hint">需小隊長＋系統共同審核</span></h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>任務</th><th>內容</th><th class="n">積分</th><th class="n">金幣</th><th>期間</th><th>模擬假設</th></tr></thead>
+        <tbody>
+          <tr><td>主線 1－財富真相：啟動尋鑰檔案</td><td>預約圓夢計畫並設定親證目標（以財運優先）；與解盤員釐清財務、完成資產負債表；解盤時間約在 12/20 前<span class="sub">持有量子覺醒密鑰：再 +2000</span></td><td class="n">+2500</td><td class="n">+250</td><td>第 1～2 週（11/23 12:00 開放）</td><td class="assume">截止日由上方設定</td></tr>
+          <tr><td>主線 2－臣服能量：尋回機運銅鑰</td><td>待解鎖</td><td class="n">???</td><td class="n">???</td><td>第 3～4 週</td><td class="assume">同主線 1，12/20 送出</td></tr>
+          <tr><td>主線 3－信任連結：喚醒共振玉鑰</td><td>待解鎖</td><td class="n">???</td><td class="n">???</td><td>第 5～6 週</td><td class="assume">同主線 1，1/3 送出</td></tr>
+          <tr><td>主線 4－破除枷鎖：解鎖覺醒晶鑰</td><td>待解鎖</td><td class="n">???</td><td class="n">???</td><td>第 7～8 週</td><td class="assume">同主線 1，1/17 送出</td></tr>
+          <tr><td>完成終極目標</td><td>財運圓夢計畫階段性達成，上傳相關證明（付高階學費也可算進目標）</td><td class="n">+5200</td><td class="n">+520</td><td>1/1 12:00 開放</td><td class="assume">不計入</td></tr>
+          <tr><td>清償債務（財運實戰）</td><td>完成還款，上傳證明＆心得，在系統輸入金額</td><td class="n">+0</td><td class="n">—</td><td>不限</td><td class="assume">不影響分數</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="ref-group">
+      <h3>金幣商城寶物</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>寶物</th><th class="n">價格</th><th>效果</th><th>模擬假設</th></tr></thead>
+        <tbody>
+          <tr><td>破曉戰魂核心</td><td class="n">300</td><td>解鎖「破曉打拳」，每天 +200</td><td class="assume">買到隔天起生效</td></tr>
+          <tr><td>極速脈衝引擎</td><td class="n">300</td><td>解鎖「丹氣動能啟動」，每天 +200</td><td class="assume">買到隔天起生效</td></tr>
+          <tr><td>黃金增幅矩陣</td><td class="n">300</td><td>之後獲得的金幣變 1.3 倍</td><td class="assume">買到後立即生效，無條件捨去</td></tr>
+          <tr><td>心靈共振裝置</td><td class="n">600</td><td>信任通道每週再 +800</td><td class="assume">買到當週就能用</td></tr>
+          <tr><td>量子覺醒密鑰</td><td class="n">800</td><td>四條主線各再 +2000</td><td class="assume">送出主線時持有才算</td></tr>
+          <tr><td>意識昇華晶片</td><td class="n">280</td><td>心靈能量補給每次再 +600</td><td class="assume">饗宴當天持有才算</td></tr>
+          <tr><td>超維躍遷裝置</td><td class="n">350</td><td>消耗品，使用一次 +1000</td><td class="assume">每天用 1 個，無購買上限</td></tr>
+          <tr><td>秘境寶物盲盒</td><td class="n">100</td><td>隨機抽一個道具，獎池含沒有效果的惡搞道具</td><td class="assume">不模擬</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="basis" aria-labelledby="basis-h">
+    <div class="section-head">
+      <h2 id="basis-h">購買建議順序的根據</h2>
+      <p>建議順序是模擬器把 6 個寶物的 720 種排列全部跑過（超維躍遷裝置固定最後），挑活動結束積分最高的那一種。下面是它為什麼會這樣排。文中數字以完成率 80% 試算，而且是從 11/21 活動第一天算起的情況；打開「我的現況」後，建議順序會依你的狀況重新算，買了已經不划算的寶物會建議不買。</p>
+    </div>
+    <ol class="reasons">
+      <li><strong>寶物分四種，各有不同的買法</strong>
+        <div class="kind">
+          <div><b>越晚買越虧</b>破曉戰魂核心、極速脈衝引擎（每天 +200 × 完成率）、心靈共振裝置（每週 +800）。晚一天就少一天，有錢就先買。</div>
+          <div><b>趕在截止前就好</b>量子覺醒密鑰（送出主線時持有即可）、意識昇華晶片（饗宴當天持有即可）。早買不會多拿，排在上一類後面，剛好趕上就好。</div>
+          <div><b>放大器</b>黃金增幅矩陣：之後的金幣都 ×1.3。越早買，加成越久，也讓後面的寶物提早買到。</div>
+          <div><b>什麼時候買都一樣</b>超維躍遷裝置：每個固定 +1000。最後把剩下的金幣全部換成它。</div>
+        </div>
+      </li>
+      <li><strong>黃金增幅矩陣第一個買</strong>
+        <p>11/21 做完開運日課、冰山、傳愛，金幣剛好 330。這時先買增幅，再做信任通道，之後所有金幣都 ×1.3。多出來的金幣讓 11/23 可以同時買破曉和引擎，11/29 買到共振。</p>
+        <ul><li>這一步很緊：11/29 只多出個位數金幣。第 2 週如果漏掉幾項有金幣的任務，共振會延到下一週。就算這樣，跟「破曉先買」相比也只差約 100 分，所以先買增幅沒有壞處。</li></ul>
+      </li>
+      <li><strong>信任通道可以等共振</strong>
+        <p>同一週內，買到心靈共振裝置之後再做信任通道，就能拿到那週的 +800。模擬器每週一會先算這週買不買得到；買不到就週一直接做，不白等。</p>
+      </li>
+      <li><strong>主線 1 截止日決定密鑰排在哪</strong>
+        <ul>
+          <li><b>12/6 或更晚</b>：密鑰在共振之後（12/2）買就趕得上。順序是 黃金增幅矩陣 → 破曉戰魂核心 → 極速脈衝引擎 → 心靈共振裝置 → 量子覺醒密鑰 → 意識昇華晶片 → 超維躍遷裝置，約 103,450 分。</li>
+          <li><b>11/29</b>：密鑰得在 11/29 前湊到 800，只能先擠掉引擎與共振。順序是 破曉戰魂核心 → 黃金增幅矩陣 → 量子覺醒密鑰 → 極速脈衝引擎 → 心靈共振裝置 → 意識昇華晶片 → 超維躍遷裝置，約 101,010 分。</li>
+          <li><b>為什麼預設 12/6</b>：系統顯示主線 1 在 11/23 12:00 才開放，簡報寫「第 1～2 週」。如果 11/23 是第 1 週，第 2 週到 12/6 結束（12/7 中午刷新）。四條主線各兩週剛好到 1/17，加上 11/21～22 這個週末，就是「8、9 週左右」。</li>
+        </ul>
+      </li>
+      <li><strong>完成率不影響排序</strong>
+        <p>破曉與丹氣的完成率從 100% 降到 50%，最佳順序都一樣。只要整個活動做超過 6 次，就比把 300 金幣換成超維划算。</p>
+      </li>
+      <li><strong>排名用的計分方式</strong>
+        <p>活動結束時剩下不到 350 的金幣，按超維的比例折算（每枚約 2.86 分）再比較。這樣排名才不會因為「差幾枚湊不到一個超維」而亂跳。上方顯示的積分沒有折算。</p>
+      </li>
+      <li><strong>還沒確認、會影響結果的事</strong>
+        <ul>
+          <li>超維躍遷裝置有沒有購買上限或全服限量。目前約 19 個、近 2 萬分都來自它；如果有限制，就要邊賺邊買。</li>
+          <li>黃金增幅矩陣的小數怎麼進位（模擬用無條件捨去，差異很小）。</li>
+          <li>主線 2～4 的分數，以及心靈饗宴的實際日期（影響意識昇華晶片要多早買）。</li>
+        </ul>
+      </li>
+      <li><strong>秘境寶物盲盒不列入</strong>
+        <p>機率不公開，獎池裡有「通往原地的傳送鑰匙」這類沒有效果的道具。100 金幣抽一次的期望值算不出來，不建議。</p>
+      </li>
+    </ol>
+    <p class="foot">模擬為估算，實際分數以系統為準。</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+(() => {
+  // ===== 日期工具 =====
+  const DAY0 = Date.UTC(2026, 10, 21), MS = 86400000;
+  const di = (m, d, y = 2026) => Math.round((Date.UTC(y, m - 1, d) - DAY0) / MS);
+  const LAST = di(1, 17, 2027), N = LAST + 1;
+  const WK = '日一二三四五六';
+  const dateOf = i => new Date(DAY0 + i * MS);
+  const dow = i => dateOf(i).getUTCDay();
+  const md = i => { const t = dateOf(i); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`; };
+  const mdw = i => `${md(i)}（${WK[dow(i)]}）`;
+  const weekStart = i => (i <= 1 ? 0 : i - ((dow(i) + 6) % 7));
+  const weekEnd = i => Math.min(LAST, i <= 1 ? 1 : weekStart(i) + 6);
+  const fmtN = n => Math.round(n).toLocaleString('en-US');
+
+  // ===== 遊戲資料 =====
+  const ITEMS = {
+    boost: { name: '黃金增幅矩陣', cost: 300, effect: '之後獲得的金幣 ×1.3' },
+    dawn: { name: '破曉戰魂核心', cost: 300, effect: '破曉打拳每天 +200' },
+    engine: { name: '極速脈衝引擎', cost: 300, effect: '丹氣慢跑每天 +200' },
+    resonance: { name: '心靈共振裝置', cost: 600, effect: '信任通道每週再 +800' },
+    key: { name: '量子覺醒密鑰', cost: 800, effect: '四條主線各再 +2000' },
+    chip: { name: '意識昇華晶片', cost: 280, effect: '心靈能量補給每次再 +600' },
+    warp: { name: '超維躍遷裝置', cost: 350, effect: '消耗品，每個 +1000' },
+  };
+  const ALL_IDS = Object.keys(ITEMS);
+  const FEASTS = [di(12, 12), di(1, 9, 2027)];
+  const ONE_OFFS = {
+    [di(11, 23)]: [{ pts: 50, coins: 10 }],
+    [di(11, 24)]: [{ pts: 1000, coins: 100 }],
+    [di(11, 25)]: [{ pts: 200, coins: 0 }],
+    [di(11, 26)]: [{ pts: 1000, coins: 100 }],
+  };
+  const MAIN_REST = [di(12, 20), di(1, 3, 2027), di(1, 17, 2027)];
+
+  // ===== 我的現況 =====
+  // 使用者可以填今天的日期、金幣、積分和已經有的寶物，模擬從那一天開始（cfg.now）。沒有 cfg.now 時從 11/21 算起，行為和原本一樣。
+  const OWNABLE = ['boost', 'dawn', 'engine', 'resonance', 'key', 'chip'];
+  const TODO_KEYS = ['daily', 'ice', 'love', 'trust', 'money', 'dig1', 'dig2', 'review', 'flow'];
+  // 勾了「還沒做」的一次性任務：假設起點當天做
+  const TODO_ONE_OFFS = { dig1: { pts: 1000, coins: 100 }, dig2: { pts: 1000, coins: 100 }, review: { pts: 50, coins: 10 }, flow: { pts: 200, coins: 0 } };
+  // 整理輸入：空白、負數、不是數字的都當 0；todo 裡 true 代表還沒做
+  function normNow(raw) {
+    const r = raw || {}, t = r.todo || {};
+    const int = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+    const owned = Array.isArray(r.owned) ? r.owned : [];
+    const todo = {}; TODO_KEYS.forEach(k => { todo[k] = !!t[k]; });
+    // feastsDone：心靈能量補給（參加饗宴）做了幾次；notesDone：覺醒心得紀錄寫了幾篇。兩個任務各累積 2 次，進度可以不一樣。
+    // 沒給 notesDone（舊版存檔只有 feastsDone 一格）就當作和饗宴次數一樣。
+    const feastsDone = int(r.feastsDone, 0, 2);
+    const notesDone = r.notesDone === undefined || r.notesDone === null || r.notesDone === '' ? feastsDone : int(r.notesDone, 0, 2);
+    return { day: int(r.day, 0, LAST), coins: int(r.coins, 0, 9999999), pts: int(r.pts, 0, 99999999), owned: OWNABLE.filter(id => owned.includes(id)),
+      warpStock: int(r.warpStock, 0, 999), main1Done: !!r.main1Done, feastsDone, notesDone, todo };
+  }
+
+  // ===== 模擬核心 =====
+  function newState(now) {
+    const s = { coins: 100, pts: 300, earned: 0, boost: false, boostDay: null, engineUses: 0, held: {}, activeFrom: {}, idx: 0,
+      warpQueue: 0, warpBought: 0, warpUsed: 0, buys: [], trustPending: false, trustBonusWeek: false,
+      dawnDays: 0, engineDays: 0, resWeeks: 0, keyMains: 0, chipFeasts: 0, series: [], look: false,
+      start: 0, startCoins: 100, feastTotal: 2, mains: [], mainNums: [1, 2, 3, 4] };
+    if (now) {
+      s.coins = now.coins; s.pts = now.pts; s.start = now.day; s.startCoins = now.coins; s.warpQueue = now.warpStock;
+      now.owned.forEach(id => { s.held[id] = true; s.activeFrom[id] = now.day; });
+      if (s.held.boost) { s.boost = true; s.boostDay = now.day; }
+    }
+    return s;
+  }
+  const cloneForLook = s => ({ ...s, held: { ...s.held }, activeFrom: { ...s.activeFrom }, buys: [], series: [], look: true });
+
+  function simulate(cfg) {
+    const now = cfg.now || null;
+    const start = now ? now.day : 0;
+    const order = now ? cfg.order.filter(id => !now.owned.includes(id)) : cfg.order;
+    // 這次模擬裡會送出的主線：{ day: 截止日, n: 第幾條 }
+    const mains = [];
+    if (!now) [cfg.main1, ...MAIN_REST].forEach((day, i) => mains.push({ day, n: i + 1 }));
+    else {
+      // 主線 1：截止日已經過了就當作結束（和主線 2～4 一樣），不管有沒有勾「已經送出」都不再計分
+      if (!now.main1Done && cfg.main1 >= start) mains.push({ day: cfg.main1, n: 1 });
+      MAIN_REST.forEach((day, i) => { if (day >= start) mains.push({ day, n: i + 2 }); });
+    }
+    // 這次模擬裡的心靈饗宴（心靈能量補給）日期，以及覺醒心得紀錄的日期
+    let feasts = FEASTS, notes = FEASTS, owedNotes = 0;
+    if (now) {
+      const lastOf = n => (n > 0 ? FEASTS.filter(d => d >= start).slice(-n) : []);
+      feasts = lastOf(2 - now.feastsDone);
+      owedNotes = Math.max(0, now.feastsDone - now.notesDone);       // 饗宴去過了、心得還沒寫：假設起點當天寫
+      notes = lastOf(2 - Math.max(now.feastsDone, now.notesDone));   // 其餘的跟著之後的饗宴寫
+    }
+    const oneOffs = d => (now ? [] : ONE_OFFS[d] || []);
+    const gain = (s, c) => (s.boost ? Math.floor(c * 1.3) : c);
+    const pending = s => (s.idx < order.length ? order[s.idx] : null);
+    const hasWarp = order.includes('warp');
+    // 超維躍遷裝置每天只能用 1 個：排到活動結束都用不到的就不買（當天的那 1 個是在一天結束時用，所以當天還算）
+    const canUseWarp = (s, day) => s.warpQueue < LAST - day + 1;
+    function tryBuy(s, day) {
+      for (;;) {
+        const id = pending(s);
+        if (id === 'warp' && !canUseWarp(s, day)) { s.idx++; continue; }   // 排在清單中間又用不掉：跳過，不要卡住後面的寶物
+        if (id === null) {
+          if (hasWarp && s.coins >= ITEMS.warp.cost && canUseWarp(s, day)) {
+            s.coins -= ITEMS.warp.cost; s.warpQueue++; s.warpBought++;
+            if (!s.look) s.buys.push({ id: 'warp', day, extra: true });
+            continue;
+          }
+          return;
+        }
+        if (s.coins < ITEMS[id].cost) return;
+        s.coins -= ITEMS[id].cost; s.idx++;
+        if (!s.look) s.buys.push({ id, day });
+        if (id === 'warp') { s.warpQueue++; s.warpBought++; continue; }
+        s.held[id] = true; s.activeFrom[id] = day + 1;
+        if (id === 'boost') { s.boost = true; s.boostDay = day; }
+      }
+    }
+    function earn(s, p, c, day) { s.pts += p; const g = gain(s, c); s.coins += g; s.earned += g; if (c) tryBuy(s, day); }
+    function doTrust(s, day) {
+      s.trustPending = false;
+      const bonus = !!s.held.resonance;
+      if (bonus) { s.trustBonusWeek = true; s.resWeeks++; }
+      earn(s, 300 + (bonus ? 800 : 0), 100, day);
+    }
+    function finishDay(s, d) {
+      if (s.trustPending && s.held.resonance) doTrust(s, d);
+      for (const o of oneOffs(d)) earn(s, o.pts, o.coins, d);
+      if (feasts.includes(d)) {
+        if (s.held.chip) { s.chipFeasts++; s.pts += 600; }
+        s.pts += 800;                              // 心靈能量補給
+      }
+      if (notes.includes(d)) earn(s, 600, 60, d);  // 覺醒心得紀錄
+      if (s.trustPending && s.held.resonance) doTrust(s, d);
+      if (s.trustPending && d === weekEnd(d)) doTrust(s, d);
+      mains.forEach(m => { if (m.day === d) { if (s.held.key) { s.keyMains++; s.keyHits = [...(s.keyHits || []), m.n]; s.pts += 2000; } earn(s, 2500, 250, d); } });
+      if (s.warpQueue > 0) { s.warpQueue--; s.warpUsed++; s.pts += 1000; }
+      if (!s.look) s.series.push({ day: d, coins: s.coins, pts: s.pts });
+    }
+    function dailies(s, d) {
+      const wd = dow(d);
+      earn(s, 300, 15, d);                       // 開運日課 3 項
+      earn(s, 100, 15, d);                       // 豐盛視野開啟
+      if (wd >= 1 && wd <= 5 && s.engineUses < 48) { s.engineUses++; earn(s, 100, 15, d); } // 行動引擎啟動
+      if (s.held.dawn && d >= s.activeFrom.dawn) { s.pts += 200 * cfg.dawnRate; s.dawnDays++; }
+      if (s.held.engine && d >= s.activeFrom.engine) { s.pts += 200 * cfg.danRate; s.engineDays++; }
+    }
+    // 信任通道：這週買得到心靈共振裝置就等買到再做（先試跑到週末看買不買得到），買不到就當天做
+    function weekTrust(s, d, allowLook) {
+      if (s.held.resonance || !order.slice(s.idx).includes('resonance')) { doTrust(s, d); return; }
+      let wait = false;
+      if (allowLook) {
+        const t = cloneForLook(s); t.trustPending = true;
+        finishDay(t, d);
+        for (let x = d + 1; x <= weekEnd(d); x++) runDay(t, x, false);
+        wait = t.trustBonusWeek;
+      }
+      if (wait) s.trustPending = true; else doTrust(s, d);
+    }
+    function runDay(s, d, allowLook) {
+      dailies(s, d);
+      if (d === weekStart(d)) {
+        s.trustBonusWeek = false;
+        earn(s, 300, 100, d);                    // 冰山
+        earn(s, 100, 100, d);                    // 傳愛
+        if (d !== 0) earn(s, 300, 100, d);       // 金錢熱線（本週已完成）
+        weekTrust(s, d, allowLook);
+      }
+      finishDay(s, d);
+    }
+    // 「我的現況」的起點當天：金幣夠就先買，只做勾了「還沒做」的任務。信任通道放最後，試跑才看得到當天其他任務的金幣。
+    function runStartDay(s, d) {
+      const todo = now.todo;
+      tryBuy(s, d);
+      if (todo.daily) dailies(s, d);
+      s.trustBonusWeek = false;
+      if (todo.ice) earn(s, 300, 100, d);
+      if (todo.love) earn(s, 100, 100, d);
+      if (todo.money) earn(s, 300, 100, d);
+      for (const k of Object.keys(TODO_ONE_OFFS)) if (todo[k]) earn(s, TODO_ONE_OFFS[k].pts, TODO_ONE_OFFS[k].coins, d);
+      for (let i = 0; i < owedNotes; i++) earn(s, 600, 60, d);       // 欠的覺醒心得紀錄
+      if (todo.trust) weekTrust(s, d, true);
+      finishDay(s, d);
+    }
+    const s = newState(now);
+    s.feastTotal = feasts.length; s.mains = mains; s.mainNums = mains.map(m => m.n);
+    for (let d = start; d < N; d++) { if (now && d === start) runStartDay(s, d); else runDay(s, d, true); }
+    return s;
+  }
+  const rankScore = s => s.pts + s.coins * 1000 / 350;
+
+  // ===== 建議順序（窮舉） =====
+  function perms(a) {
+    if (a.length <= 1) return [a.slice()];
+    const out = [];
+    a.forEach((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).forEach(p => out.push([x, ...p])));
+    return out;
+  }
+  // 還沒有的寶物的所有排法，超維躍遷裝置固定最後。
+  // withSkips：連「有些寶物不買」也排進去。從現況算起時要用，因為活動後期有些寶物買了已經不划算；
+  // 從 11/21 算起時不用（六個都值得買），這樣結果和原本完全一樣。先排全部都買的，分數一樣時優先全部都買。
+  const permCache = new Map();
+  function permsFor(owned, withSkips) {
+    const k = `${owned.join(',')}|${withSkips ? 1 : 0}`;
+    if (!permCache.has(k)) {
+      const rest = OWNABLE.filter(id => !owned.includes(id));
+      let lists = perms(rest);
+      if (withSkips) {
+        const subs = [];
+        for (let m = (1 << rest.length) - 2; m >= 0; m--) subs.push(rest.filter((_, i) => m & (1 << i)));
+        subs.sort((a, b) => b.length - a.length);
+        subs.forEach(sub => { lists = lists.concat(perms(sub)); });
+      }
+      permCache.set(k, lists.map(p => [...p, 'warp']));
+    }
+    return permCache.get(k);
+  }
+  const recoCache = new Map();
+  function bestOrder(cfg) {
+    const k = `${cfg.dawnRate}|${cfg.danRate}|${cfg.main1}|${cfg.now ? JSON.stringify(cfg.now) : ''}`;
+    if (recoCache.has(k)) return recoCache.get(k);
+    let best = null, bestS = -Infinity;
+    for (const o of permsFor(cfg.now ? cfg.now.owned : [], !!cfg.now)) {
+      const sc = rankScore(simulate({ ...cfg, order: o }));
+      if (sc > bestS + 0.5) { bestS = sc; best = o; }
+    }
+    const res = { order: best, state: simulate({ ...cfg, order: best }) };
+    if (recoCache.size > 200) recoCache.clear();
+    recoCache.set(k, res);
+    return res;
+  }
+
+  // ===== 狀態 =====
+  const DEFAULT_ORDER = ['boost', 'dawn', 'engine', 'resonance', 'key', 'chip', 'warp'];
+  const els = {
+    buy: document.getElementById('buyList'), skip: document.getElementById('skipList'),
+    dawn: document.getElementById('dawnRate'), dan: document.getElementById('danRate'), main1: document.getElementById('main1'),
+    dawnOut: document.getElementById('dawnOut'), danOut: document.getElementById('danOut'), mainOut: document.getElementById('mainOut'),
+    main1Ctl: document.getElementById('main1Ctl'), startChips: document.getElementById('startChips'),
+    nowOn: document.getElementById('nowOn'), nowBody: document.getElementById('nowBody'), nowHint: document.getElementById('nowHint'),
+    nowDate: document.getElementById('nowDate'), nowCoins: document.getElementById('nowCoins'), nowPts: document.getElementById('nowPts'),
+    nowWarp: document.getElementById('nowWarp'), nowFeasts: document.getElementById('nowFeasts'), nowNotes: document.getElementById('nowNotes'),
+    nowMain1Done: document.getElementById('nowMain1Done'),
+    todoCount: document.getElementById('todoCount'),
+  };
+  const ownBoxes = [...document.querySelectorAll('[data-own]')], todoBoxes = [...document.querySelectorAll('[data-todo]')];
+  const STORE_KEY = 'treasure-sim-v1';
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return v && Array.isArray(v.buy) ? v : null; } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ buy: readAll(els.buy), skip: readAll(els.skip), dawn: els.dawn.value, dan: els.dan.value, main1: els.main1.value, now: nowToSave() })); } catch (e) { /* 無法儲存時略過 */ }
+  }
+  // readAll：清單裡全部的寶物（存檔用）；readList：只有畫面上看得到的（已經有的寶物是隱藏的，不算在購買順序裡）
+  const readAll = ul => [...ul.querySelectorAll('.item')].map(li => li.dataset.id);
+  const readList = ul => [...ul.querySelectorAll('.item:not([hidden])')].map(li => li.dataset.id);
+
+  const ICON = {
+    grip: '<svg viewBox="0 0 14 20" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></g></svg>',
+    up: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    out: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 4l6 6M10 4l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    in: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 3v8M3 7h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  };
+  function makeItem(id) {
+    const it = ITEMS[id];
+    const li = document.createElement('li');
+    li.className = 'item'; li.dataset.id = id;
+    li.innerHTML = `
+      <span class="handle" title="拖曳調整順序">${ICON.grip}</span>
+      <div class="item-main">
+        <div class="item-top"><span class="seq num"></span><span class="item-name"></span><span class="item-cost"></span></div>
+        <div class="item-effect"></div>
+        <div class="item-status"></div>
+      </div>
+      <div class="item-actions">
+        <button type="button" class="icon-btn" data-act="up">${ICON.up}</button>
+        <button type="button" class="icon-btn" data-act="down">${ICON.down}</button>
+        <button type="button" class="icon-btn" data-act="toggle"></button>
+      </div>`;
+    li.querySelector('.item-name').textContent = it.name;
+    li.querySelector('.item-cost').textContent = `${it.cost} 金幣`;
+    li.querySelector('.item-effect').textContent = it.effect;
+    return li;
+  }
+  function fillLists(buy, skip) {
+    els.buy.textContent = ''; els.skip.textContent = '';
+    buy.forEach(id => els.buy.appendChild(makeItem(id)));
+    skip.forEach(id => els.skip.appendChild(makeItem(id)));
+  }
+  function setControls(dawn, dan, main1) { els.dawn.value = dawn; els.dan.value = dan; els.main1.value = main1; }
+
+  // ===== 我的現況：表單 =====
+  const dateStr = day => new Date(DAY0 + day * MS).toISOString().slice(0, 10);
+  const clampDay = d => Math.max(0, Math.min(LAST, d));
+  function todayDay() { const t = new Date(); return clampDay(di(t.getMonth() + 1, t.getDate(), t.getFullYear())); }
+  function dayFromDate(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+    return m ? clampDay(di(+m[2], +m[3], +m[1])) : todayDay();
+  }
+  // 開關沒開時回傳 null，模擬就從 11/21 算起
+  function nowFromForm() {
+    if (!els.nowOn.checked) return null;
+    const todo = {}; todoBoxes.forEach(c => { todo[c.dataset.todo] = c.checked; });
+    return normNow({ day: dayFromDate(els.nowDate.value), coins: els.nowCoins.value, pts: els.nowPts.value,
+      owned: ownBoxes.filter(c => c.checked).map(c => c.dataset.own), warpStock: els.nowWarp.value,
+      main1Done: els.nowMain1Done.checked, feastsDone: els.nowFeasts.value, notesDone: els.nowNotes.value, todo });
+  }
+  function nowToSave() {
+    return { on: els.nowOn.checked, date: els.nowDate.value, coins: els.nowCoins.value, pts: els.nowPts.value, warp: els.nowWarp.value,
+      main1Done: els.nowMain1Done.checked, feasts: els.nowFeasts.value, notes: els.nowNotes.value,
+      own: ownBoxes.filter(c => c.checked).map(c => c.dataset.own), todo: todoBoxes.filter(c => c.checked).map(c => c.dataset.todo) };
+  }
+  function restoreNow(v) {
+    if (!v || typeof v !== 'object') return;
+    const str = x => (typeof x === 'string' ? x : '');
+    els.nowOn.checked = !!v.on;
+    els.nowDate.value = /^\d{4}-\d{2}-\d{2}$/.test(str(v.date)) ? v.date : '';
+    els.nowCoins.value = str(v.coins); els.nowPts.value = str(v.pts); els.nowWarp.value = str(v.warp);
+    els.nowMain1Done.checked = !!v.main1Done;
+    els.nowFeasts.value = ['0', '1', '2'].includes(str(v.feasts)) ? v.feasts : '0';
+    els.nowNotes.value = ['0', '1', '2'].includes(str(v.notes)) ? v.notes : els.nowFeasts.value;   // 舊版存檔只有饗宴一格：當作一樣
+    const own = Array.isArray(v.own) ? v.own : [], todo = Array.isArray(v.todo) ? v.todo : [];
+    ownBoxes.forEach(c => { c.checked = own.includes(c.dataset.own); });
+    todoBoxes.forEach(c => { c.checked = todo.includes(c.dataset.todo); });
+  }
+  // 已經有的寶物不出現在購買清單（留在清單裡、只是隱藏，取消勾選就回來）
+  function applyOwned(owned) {
+    document.querySelectorAll('#buyList .item, #skipList .item').forEach(li => { li.hidden = owned.includes(li.dataset.id); });
+  }
+  // 頁首的起點標籤
+  function renderStart(state, cfg) {
+    const chips = cfg.now
+      ? [`起點 ${mdw(state.start)}`, `${fmtN(cfg.now.pts)} 積分`, `${fmtN(cfg.now.coins)} 金幣`, cfg.now.owned.length ? `已經有 ${cfg.now.owned.length} 個寶物` : '還沒有寶物']
+      : ['起點 11/21（六）', '300 積分', '100 金幣', '本週金錢熱線已完成'];
+    els.startChips.textContent = '';
+    chips.forEach((t, i) => { const c = document.createElement('span'); c.className = i === 1 || i === 2 ? 'chip num' : 'chip'; c.textContent = t; els.startChips.appendChild(c); });
+  }
+
+  // ===== 繪製：寶物狀態 =====
+  function badge(cls, text) { const b = document.createElement('span'); b.className = `badge ${cls}`; b.textContent = text; return b; }
+  function renderItems(state, cfg) {
+    const buyDay = {};
+    state.buys.forEach(b => { if (!b.extra && !(b.id in buyDay)) buyDay[b.id] = b.day; });
+    [...els.buy.querySelectorAll('.item:not([hidden])')].forEach((li, i) => {
+      const id = li.dataset.id;
+      li.querySelector('.seq').textContent = i + 1;
+      const box = li.querySelector('.item-status'); box.textContent = '';
+      const name = ITEMS[id].name;
+      const up = li.querySelector('[data-act="up"]'), down = li.querySelector('[data-act="down"]'), tg = li.querySelector('[data-act="toggle"]');
+      up.disabled = i === 0; down.disabled = false;
+      up.setAttribute('aria-label', `${name} 往前移`); down.setAttribute('aria-label', `${name} 往後移`);
+      tg.innerHTML = ICON.out; tg.setAttribute('aria-label', `${name} 移到不購買`); tg.title = '移到不購買';
+      if (!(id in buyDay)) { box.appendChild(badge('bad', '活動結束前買不到')); return; }
+      const d = buyDay[id];
+      box.appendChild(badge('date', `${mdw(d)} 買入`));
+      if (id === 'dawn') box.appendChild(badge('mute', `可做 ${state.dawnDays} 天`));
+      if (id === 'engine') box.appendChild(badge('mute', `可做 ${state.engineDays} 天`));
+      if (id === 'boost') box.appendChild(badge('mute', `${md(d)} 起金幣 ×1.3`));
+      if (id === 'resonance') box.appendChild(badge(state.resWeeks > 0 ? 'mute' : 'bad', `信任通道加成 ${state.resWeeks} 週`));
+      if (id === 'key') {
+        // 只看這次模擬裡還會送出的主線（從現況開始算時，已經送出的不算）
+        const hits = state.keyHits || [], nums = state.mainNums;
+        const missed = nums.filter(n => !hits.includes(n));
+        if (nums.length === 0) box.appendChild(badge('bad', '已經沒有主線可以加成'));
+        else if (missed.length === 0) box.appendChild(badge('good', nums.length === 4 ? '四條主線都有加成' : `剩下 ${nums.length} 條主線都有加成`));
+        else box.appendChild(badge('warn', `趕不上主線 ${missed.join('、')}，少 ${fmtN(missed.length * 2000)} 分`));
+      }
+      if (id === 'chip') {
+        const total = state.feastTotal, got = state.chipFeasts;
+        if (total === 0) box.appendChild(badge('bad', '已經沒有饗宴可以加成'));
+        else if (got === total) box.appendChild(badge('good', total === 2 ? '兩場饗宴都有加成' : `剩下 ${total} 場饗宴有加成`));
+        else box.appendChild(badge(got > 0 ? 'warn' : 'bad', `饗宴加成 ${got}/${total} 場`));
+      }
+      if (id === 'warp') box.appendChild(badge('mute', `共 ${state.warpBought} 個`));
+    });
+    const last = els.buy.querySelectorAll('.item:not([hidden])');
+    if (last.length) last[last.length - 1].querySelector('[data-act="down"]').disabled = true;
+    [...els.skip.querySelectorAll('.item')].forEach(li => {
+      const name = ITEMS[li.dataset.id].name;
+      const box = li.querySelector('.item-status'); box.textContent = '';
+      box.appendChild(badge('mute', '不購買'));
+      li.querySelector('[data-act="up"]').disabled = true; li.querySelector('[data-act="down"]').disabled = true;
+      li.querySelector('[data-act="up"]').setAttribute('aria-label', `${name} 往前移`);
+      li.querySelector('[data-act="down"]').setAttribute('aria-label', `${name} 往後移`);
+      const tg = li.querySelector('[data-act="toggle"]'); tg.innerHTML = ICON.in; tg.setAttribute('aria-label', `${name} 加入購買清單`); tg.title = '加入購買清單';
+    });
+  }
+
+  // ===== 繪製：數字 =====
+  function renderTiles(state, reco, cfg) {
+    document.getElementById('tPts').textContent = fmtN(state.pts);
+    const delta = rankScore(state) - rankScore(reco.state);
+    const dEl = document.getElementById('tDelta');
+    const rounded = Math.round(state.pts - reco.state.pts);
+    if (Math.abs(delta) < 1) { dEl.textContent = '±0'; dEl.className = 'v delta-zero'; document.getElementById('tDeltaS').textContent = '就是建議順序'; }
+    else { dEl.textContent = `${rounded >= 0 ? '+' : '−'}${fmtN(Math.abs(rounded))}`; dEl.className = `v ${delta >= 0 ? 'delta-pos' : 'delta-neg'}`; document.getElementById('tDeltaS').textContent = '積分，同樣設定下'; }
+    document.getElementById('tWarp').textContent = state.warpBought;
+    // 上面的數字是「之後買幾個」；有庫存時分數還包含庫存用掉的，所以把用掉的總數寫出來
+    const stock = cfg.now ? cfg.now.warpStock : 0;
+    document.getElementById('tWarpS').textContent = stock ? `個，連原有的共用掉 ${state.warpUsed} 個，約 +${fmtN(state.warpUsed * 1000)} 分` : `個，約 +${fmtN(state.warpUsed * 1000)} 分`;
+    document.getElementById('tCoins').textContent = fmtN(state.coins);
+    document.getElementById('tCoinsS').textContent = `${cfg.now ? '從現在起賺到' : '累計賺到'} ${fmtN(state.earned)} 金幣`;
+  }
+  function renderReco(reco, cfg, isSame) {
+    const ol = document.getElementById('recoList'); ol.textContent = '';
+    reco.order.forEach((id, i) => {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
+      li.appendChild(n); li.appendChild(document.createTextNode(ITEMS[id].name));
+      ol.appendChild(li);
+    });
+    const kIdx = reco.order.indexOf('key'), rIdx = reco.order.indexOf('resonance');
+    const keyBuy = reco.state.buys.find(b => b.id === 'key');
+    // 下面兩句說明是針對「從 11/21 算起」寫的；從現況算起時每個人的情況不同，改用通用的說法
+    let why;
+    if (cfg.now) {
+      // 從現況算起時，建議順序會把「買了已經不划算」的寶物拿掉
+      const skipped = OWNABLE.filter(id => !cfg.now.owned.includes(id) && !reco.order.includes(id)).map(id => ITEMS[id].name);
+      if (cfg.now.owned.length === OWNABLE.length) why = '寶物都有了，之後的金幣全部換成超維躍遷裝置。';
+      else if (reco.order.length === 1) why = '還沒有的寶物現在買都已經不划算，金幣全部換成超維躍遷裝置，活動結束時積分最高。';
+      else why = `把你還沒有的寶物「買哪些、先買哪個」的所有排法都試過，照這個順序買，活動結束時積分最高。${skipped.length ? `${skipped.join('、')}現在買已經不划算，沒有列進來。` : ''}`;
+    }
+    else if (kIdx < 0 || rIdx < 0 || !keyBuy) why = '所有順序都試過，照這個順序買，活動結束時積分最高。';
+    else if (kIdx < rIdx) why = `主線 1 在 ${mdw(cfg.main1)} 截止，量子覺醒密鑰得先湊到 800，所以排在引擎與共振前面。`;
+    else why = `主線 1 在 ${mdw(cfg.main1)} 截止，量子覺醒密鑰 ${mdw(keyBuy.day)} 買就趕得上，所以先買會每天、每週流失價值的寶物。`;
+    document.getElementById('recoWhy').textContent = `${why}預估 ${fmtN(reco.state.pts)} 分。`;
+    const btn = document.getElementById('applyBtn');
+    btn.disabled = isSame; btn.textContent = isSame ? '目前就是建議順序' : '套用建議順序';
+  }
+
+  // ===== 繪製：折線圖 =====
+  const tooltip = document.getElementById('tooltip');
+  const chartsEl = document.getElementById('charts');
+  let chartCtx = null;
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  // values[0] 是 opt.start 那一天；x 軸從起點畫到活動最後一天
+  function drawPanel(svg, values, opt) {
+    svg.textContent = '';
+    const W = Math.max(300, svg.clientWidth || svg.parentNode.clientWidth || 600);
+    const H = opt.height;
+    const M = { l: opt.yLabelW, r: 64, t: opt.top, b: opt.bottom };
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const S = opt.start, n = values.length, span = Math.max(1, n - 1);   // 只有 1 天時 span 用 1，避免除以 0
+    const ymax = niceMax(Math.max(...values) * 1.05);
+    const x = d => M.l + ((d - S) / span) * iw;
+    const y = v => M.t + ih - (v / ymax) * ih;
+    // 橫向格線
+    for (let k = 0; k <= 4; k++) {
+      const v = (ymax / 4) * k, yy = y(v);
+      el('line', { x1: M.l, x2: M.l + iw, y1: yy, y2: yy, class: 'grid' }, svg);
+      const t = el('text', { x: M.l - 6, y: yy + 4, 'text-anchor': 'end' }, svg);
+      t.textContent = opt.fmtAxis(v);
+    }
+    // 主線截止虛線（只畫起點之後的）
+    opt.deadlines.filter(m => m.day >= S).forEach(m => {
+      el('line', { x1: x(m.day), x2: x(m.day), y1: M.t, y2: M.t + ih, class: 'deadline' }, svg);
+      if (opt.showDeadlineLabels) { const t = el('text', { x: x(m.day), y: M.t - 6, 'text-anchor': 'middle', class: 'deadline-label' }, svg); t.textContent = `主線${m.n}`; }
+    });
+    // X 軸日期：第一個是起點；離起點太近的固定刻度不畫，免得字疊在一起
+    if (opt.showX) {
+      const ticks = [S, ...[di(12, 1), di(12, 15), di(1, 1, 2027), LAST].filter(d => (d - S) / span >= 0.17)];
+      ticks.forEach(d => { const t = el('text', { x: x(d), y: H - 6, 'text-anchor': d === S ? 'start' : d === LAST ? 'end' : 'middle' }, svg); t.textContent = md(d); });
+    }
+    // 線
+    const path = values.map((v, i) => `${i ? 'L' : 'M'}${x(S + i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    el('path', { d: path, fill: 'none', stroke: opt.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    // 購買點
+    (opt.marks || []).forEach(d => {
+      el('circle', { cx: x(d), cy: y(values[d - S]), r: 4.5, fill: opt.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    });
+    // 終點
+    const lx = x(S + n - 1), ly = y(values[n - 1]);
+    el('circle', { cx: lx, cy: ly, r: 4, fill: opt.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    const et = el('text', { x: lx + 8, y: ly + 4, class: 'end-label' }, svg); et.textContent = opt.fmtEnd(values[n - 1]);
+    // 十字線
+    const cross = el('line', { x1: 0, x2: 0, y1: M.t, y2: M.t + ih, class: 'cross', visibility: 'hidden' }, svg);
+    const dot = el('circle', { r: 4, fill: opt.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }, svg);
+    return { svg, x, y, M, iw, cross, dot, values, start: S, n };
+  }
+  function renderCharts(state, cfg) {
+    const coins = state.series.map(s => s.coins), pts = state.series.map(s => s.pts);
+    const deadlines = state.mains, start = state.start;
+    const buyDays = [...new Set(state.buys.filter(b => !b.extra).map(b => b.day))];
+    const yW = 52;
+    const c = drawPanel(document.getElementById('coinChart'), coins, { start, height: 190, top: 20, bottom: 8, yLabelW: yW, color: 'var(--coin)', deadlines, showDeadlineLabels: true, showX: false, marks: buyDays, fmtAxis: v => fmtN(v), fmtEnd: v => fmtN(v) });
+    const p = drawPanel(document.getElementById('ptsChart'), pts, { start, height: 200, top: 8, bottom: 24, yLabelW: yW, color: 'var(--pts)', deadlines, showDeadlineLabels: false, showX: true, fmtAxis: v => (v >= 1000 ? `${Math.round(v / 1000)}k` : fmtN(v)), fmtEnd: v => fmtN(v) });
+    chartCtx = { c, p, state };
+  }
+  function showAt(i) {
+    if (!chartCtx) return;
+    const { c, p, state } = chartCtx;
+    i = Math.max(state.start, Math.min(LAST, i));
+    chartCtx.idx = i;
+    const at = i - state.start;   // series 從起點那一天開始
+    [c, p].forEach(g => {
+      const xx = g.x(i);
+      g.cross.setAttribute('x1', xx); g.cross.setAttribute('x2', xx); g.cross.setAttribute('visibility', 'visible');
+      g.dot.setAttribute('cx', xx); g.dot.setAttribute('cy', g.y(g.values[at])); g.dot.setAttribute('visibility', 'visible');
+    });
+    tooltip.textContent = '';
+    const dd = document.createElement('div'); dd.className = 't-date'; dd.textContent = mdw(i); tooltip.appendChild(dd);
+    const row = (color, val, label) => {
+      const r = document.createElement('div'); r.className = 't-row';
+      const k = document.createElement('span'); k.className = 'key-line'; k.style.background = color;
+      const s = document.createElement('strong'); s.textContent = val;
+      const l = document.createElement('span'); l.textContent = label;
+      r.append(k, s, l); tooltip.appendChild(r);
+    };
+    row('var(--coin)', fmtN(state.series[at].coins), '金幣');
+    row('var(--pts)', fmtN(state.series[at].pts), '積分');
+    const bought = state.buys.filter(b => b.day === i);
+    if (bought.length) {
+      const named = bought.filter(b => !b.extra).map(b => ITEMS[b.id].name);
+      const extra = bought.filter(b => b.extra).length;
+      if (extra) named.push(`超維躍遷裝置 ×${extra}`);
+      const b = document.createElement('div'); b.className = 't-buy'; b.textContent = `購買：${named.join('、')}`; tooltip.appendChild(b);
+    }
+    tooltip.hidden = false;
+    const card = chartsEl.parentNode.getBoundingClientRect();
+    const svgRect = c.svg.getBoundingClientRect();
+    const scale = svgRect.width / (c.svg.viewBox.baseVal.width || svgRect.width);
+    const px = svgRect.left - card.left + c.x(i) * scale;
+    const tw = tooltip.offsetWidth;
+    let left = px + 14;
+    if (left + tw > card.width - 8) left = px - tw - 14;
+    tooltip.style.left = `${Math.max(8, left)}px`;
+    tooltip.style.top = `${svgRect.top - card.top + 24}px`;
+  }
+  function hideTip() {
+    tooltip.hidden = true;
+    if (!chartCtx) return;
+    [chartCtx.c, chartCtx.p].forEach(g => { g.cross.setAttribute('visibility', 'hidden'); g.dot.setAttribute('visibility', 'hidden'); });
+  }
+  function idxFromEvent(ev, svg) {
+    const g = svg === chartCtx.c.svg ? chartCtx.c : chartCtx.p;
+    const r = svg.getBoundingClientRect();
+    const scale = (svg.viewBox.baseVal.width || r.width) / r.width;
+    const xv = (ev.clientX - r.left) * scale;
+    return g.start + Math.round(((xv - g.M.l) / g.iw) * Math.max(1, g.n - 1));
+  }
+  ['coinChart', 'ptsChart'].forEach(id => {
+    const svg = document.getElementById(id);
+    svg.addEventListener('pointermove', ev => { if (chartCtx) showAt(idxFromEvent(ev, svg)); });
+    svg.addEventListener('pointerleave', hideTip);
+  });
+  chartsEl.addEventListener('keydown', ev => {
+    if (!chartCtx) return;
+    const cur = chartCtx.idx ?? 0;
+    if (ev.key === 'ArrowRight') { showAt(cur + 1); ev.preventDefault(); }
+    else if (ev.key === 'ArrowLeft') { showAt(cur - 1); ev.preventDefault(); }
+    else if (ev.key === 'Escape') hideTip();
+  });
+  chartsEl.addEventListener('focus', () => showAt(chartCtx?.idx ?? 0));
+  chartsEl.addEventListener('blur', hideTip);
+
+  // ===== 繪製：每週表 =====
+  function renderWeeks(state) {
+    const body = document.getElementById('weekBody'); body.textContent = '';
+    const S = state.start;
+    const starts = [0]; for (let d = 2; d < N; d += 7) starts.push(d);
+    // 每週賺到的金幣 = 持有變化 + 該週花費。起點在週中時，第一列從起點那一天算。
+    starts.forEach((s, wi) => {
+      const e = Math.min(LAST, wi === 0 ? 1 : s + 6);
+      if (e < S) return;
+      const from = Math.max(s, S);
+      const before = from === S ? state.startCoins : state.series[from - 1 - S].coins;
+      const after = state.series[e - S].coins;
+      const wkBuys = state.buys.filter(b => b.day >= from && b.day <= e);
+      const spent = wkBuys.reduce((a, b) => a + ITEMS[b.id].cost, 0);
+      const earned = after - before + spent;
+      const tr = document.createElement('tr');
+      const td = (t, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = t; tr.appendChild(c); };
+      td(from === e ? md(e) : `${md(from)}–${md(e)}`);
+      td(fmtN(earned), 'n'); td(fmtN(after), 'n'); td(fmtN(state.series[e - S].pts), 'n');
+      const names = wkBuys.filter(b => !b.extra).map(b => `${ITEMS[b.id].name}（${md(b.day)}）`);
+      const extra = wkBuys.filter(b => b.extra).length;
+      if (extra) names.push(`超維躍遷裝置 ×${extra}`);
+      td(names.join('、') || '—');
+      body.appendChild(tr);
+    });
+  }
+
+  // ===== 主流程 =====
+  function cfgNow() {
+    return { dawnRate: +els.dawn.value / 100, danRate: +els.dan.value / 100, main1: +els.main1.value, now: nowFromForm() };
+  }
+  const ownedOf = cfg => (cfg.now ? cfg.now.owned : []);
+  function syncOutputs() {
+    els.dawnOut.textContent = `${els.dawn.value}%`;
+    els.danOut.textContent = `${els.dan.value}%`;
+    document.querySelectorAll('.quick button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.day === +els.main1.value)));
+    // 我的現況
+    const on = els.nowOn.checked;
+    if (on && !els.nowDate.value) els.nowDate.value = dateStr(todayDay());
+    // 從現況算起、主線 1 的截止日已經過了：模擬不再算主線 1，在日期旁邊講清楚
+    const past = on && !els.nowMain1Done.checked && +els.main1.value < dayFromDate(els.nowDate.value);
+    els.mainOut.textContent = mdw(+els.main1.value) + (past ? '（已過，不計入）' : '');
+    els.nowBody.hidden = !on; els.nowHint.hidden = on;
+    const sent = on && els.nowMain1Done.checked;   // 主線 1 已經送出：截止日用不到
+    els.main1Ctl.classList.toggle('off', sent); els.main1.disabled = sent;
+    document.querySelectorAll('.quick button').forEach(b => { b.disabled = sent; });
+    const n = todoBoxes.filter(c => c.checked).length;
+    els.todoCount.textContent = n ? `勾了 ${n} 項` : '預設都做完了';
+  }
+  let pendingFrame = 0;
+  function update() {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = requestAnimationFrame(() => {
+      syncOutputs();
+      const cfg = cfgNow();
+      applyOwned(ownedOf(cfg));
+      const order = readList(els.buy);
+      const state = simulate({ ...cfg, order });
+      const reco = bestOrder(cfg);
+      const same = order.length === reco.order.length && order.every((id, i) => id === reco.order[i]);
+      renderStart(state, cfg);
+      renderItems(state, cfg);
+      renderTiles(state, reco, cfg);
+      renderReco(reco, cfg, same);
+      renderCharts(state, cfg);
+      renderWeeks(state);
+      hideTip();
+      save();
+    });
+  }
+
+  // 控制項事件
+  [els.dawn, els.dan, els.main1].forEach(i => i.addEventListener('input', update));
+  [els.nowOn, els.nowDate, els.nowCoins, els.nowPts, els.nowWarp, els.nowMain1Done, els.nowFeasts, els.nowNotes, ...ownBoxes, ...todoBoxes].forEach(i => {
+    i.addEventListener('input', update); i.addEventListener('change', update);
+  });
+  document.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => { els.main1.value = b.dataset.day; update(); }));
+  // 已經有的寶物放在購買清單最前面（畫面上隱藏），取消勾選時會回到清單裡
+  document.getElementById('applyBtn').addEventListener('click', () => {
+    const cfg = cfgNow(), reco = bestOrder(cfg), owned = ownedOf(cfg);
+    const skip = ALL_IDS.filter(id => !reco.order.includes(id) && !owned.includes(id));
+    fillLists([...owned, ...reco.order], skip); update();
+  });
+  // 重設完成率、截止日和購買順序；「我的現況」填的內容不清掉
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    setControls(80, 80, 15);
+    const cfg = cfgNow(), reco = bestOrder(cfg), owned = ownedOf(cfg);
+    const skip = ALL_IDS.filter(id => !reco.order.includes(id) && !owned.includes(id));   // 建議不買的放到「不購買」
+    fillLists([...owned, ...reco.order], skip); update();
+  });
+  // 箭頭與移入移出
+  function onAction(ev) {
+    const btn = ev.target.closest('button[data-act]'); if (!btn || btn.disabled) return;
+    const li = btn.closest('.item'); const act = btn.dataset.act;
+    // 隱藏的（已經有的寶物）要跳過，不然按了箭頭看起來沒有動
+    const near = dir => { let n = li[dir]; while (n && n.hidden) n = n[dir]; return n; };
+    const prev = near('previousElementSibling'), next = near('nextElementSibling');
+    if (act === 'up' && prev) li.parentNode.insertBefore(li, prev);
+    else if (act === 'down' && next) li.parentNode.insertBefore(next, li);
+    else if (act === 'toggle') (li.parentNode === els.buy ? els.skip : els.buy).appendChild(li);
+    update();
+    const again = document.querySelector(`.item[data-id="${li.dataset.id}"] [data-act="${act}"]`);
+    if (again && !again.disabled) again.focus();
+  }
+  els.buy.addEventListener('click', onAction);
+  els.skip.addEventListener('click', onAction);
+
+  // 初始化
+  const saved = load();
+  if (saved) {
+    const valid = id => ALL_IDS.includes(id);
+    const buy = saved.buy.filter(valid), skip = (saved.skip || []).filter(id => valid(id) && !buy.includes(id));
+    ALL_IDS.forEach(id => { if (!buy.includes(id) && !skip.includes(id)) buy.push(id); });
+    fillLists(buy, skip);
+    setControls(saved.dawn ?? 80, saved.dan ?? 80, saved.main1 ?? 15);
+    restoreNow(saved.now);
+  } else {
+    fillLists(DEFAULT_ORDER, []);
+  }
+  if (window.Sortable) {
+    const opts = { group: 'treasure', animation: 150, handle: '.handle', ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen', onSort: update };
+    Sortable.create(els.buy, opts);
+    Sortable.create(els.skip, opts);
+  }
+  let resizeT = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (chartCtx) renderCharts(chartCtx.state, cfgNow()); }, 120); });
+  update();
+})();
+</script>
+</body>
+</html>
